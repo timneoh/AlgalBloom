@@ -13,7 +13,7 @@ covers the training years too, so its climatology and threshold can be computed 
 like our target's (training years only), from one consistent model run.
 
 Run:  uv run python -m pipeline.fetch.history_bgc [--dry-run]
-Output: data/raw/copernicus/history_bgc/{tas,sa}_bgc_chl.nc
+Output: data/raw/copernicus/history_bgc/{tas,sa,sa_zones}_bgc_chl.nc
 """
 
 import argparse
@@ -22,13 +22,13 @@ import os
 import copernicusmarine
 from dotenv import load_dotenv
 
-from pipeline.config import RAW_DIR, REPO_ROOT, SA_STATIONS_BBOX, TAS_BBOX
+from pipeline.config import RAW_DIR, REPO_ROOT, SA_BBOX, SA_STATIONS_BBOX, TAS_BBOX
 
 DATASET_ID = "cmems_mod_glo_bgc_my_0.25deg_P1D-m"
 DATASET_VERSION = "202406"
 START, END = "2016-01-01", "2026-09-30"
 OUT_DIR = RAW_DIR / "copernicus" / "history_bgc"
-BOXES = {"tas": TAS_BBOX, "sa": SA_STATIONS_BBOX}
+BOXES = {"tas": TAS_BBOX, "sa": SA_STATIONS_BBOX, "sa_zones": SA_BBOX}
 
 
 def main() -> None:
