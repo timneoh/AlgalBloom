@@ -7,7 +7,7 @@ import { TIER_LETTERS, formatPercent } from "./format.js";
 const TIER_RANK = { High: 0, Moderate: 1, Low: 2 };
 
 // Build the list once, wire up the search box, and return a function that marks the
-// currently selected area.
+// currently selected area and one that sets which tiers to show.
 export function createList({ features, listEl, searchEl, countEl, regionEl, onSelect }) {
   // Sort by tier, then by probability (highest first), then by name.
   const sorted = [...features].sort((a, b) => {
@@ -39,16 +39,18 @@ export function createList({ features, listEl, searchEl, countEl, regionEl, onSe
   function updateCount(shown, inState) {
     const counts = { High: 0, Moderate: 0, Low: 0 };
     inState.forEach((item) => { counts[item.tier] += 1; });
-    if (shown === 0) { countEl.textContent = "No area names match."; return; }
+    if (shown === 0) { countEl.textContent = "No areas match."; return; }
     const head = shown === inState.length ? `${shown} areas` : `${shown} of ${inState.length} areas`;
     countEl.textContent = `${head} · High ${counts.High} · Moderate ${counts.Moderate} · Low ${counts.Low}`;
   }
 
-  // Show the areas that match the typed text and the chosen state.
+  let tiersShown = new Set(Object.keys(TIER_RANK));
+
+  // Show the areas that match the typed text, the chosen state and the chosen tiers.
   function applyFilter() {
     const q = searchEl.value.trim().toLowerCase();
     const inState = items.filter((item) => regionEl.value === "all" || item.region === regionEl.value);
-    const matches = new Set(inState.filter((item) => !q || item.text.includes(q)));
+    const matches = new Set(inState.filter((item) => tiersShown.has(item.tier) && (!q || item.text.includes(q))));
     items.forEach((item) => { item.li.hidden = !matches.has(item); });
     updateCount(matches.size, inState);
   }
@@ -56,12 +58,20 @@ export function createList({ features, listEl, searchEl, countEl, regionEl, onSe
   regionEl.addEventListener("change", applyFilter);
   applyFilter();
 
+  // Choose which tiers the list shows.
+  function setTiers(tiers) {
+    tiersShown = tiers;
+    applyFilter();
+  }
+
   // Mark the selected area in the list (for screen readers and the highlight colour).
-  return function markSelected(areaId) {
+  function markSelected(areaId) {
     listEl.querySelectorAll("button").forEach((b) => {
       b.setAttribute("aria-current", b.dataset.areaId === areaId ? "true" : "false");
     });
-  };
+  }
+
+  return { markSelected, setTiers };
 }
 
 // Make text safe to put inside HTML (area names come from a data file).

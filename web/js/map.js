@@ -45,6 +45,7 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
   let activeLayer = "none";
   let selectedId = null;
   let usingFallback = false;
+  let tiersShown = new Set(Object.keys(TIER_COLOURS));
 
   // Switch to the plain fallback background (only once).
   function useFallback(reason) {
@@ -70,6 +71,7 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
     addOutlines();
     addAreaLayers();
     showLayer(activeLayer);
+    setTiers(tiersShown);
     highlight(selectedId);
   });
 
@@ -169,6 +171,15 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
     }
   }
 
+  // Show only the chosen tiers: markers, their letters and the zone shapes.
+  function setTiers(tiers) {
+    tiersShown = tiers;
+    const filter = ["in", ["get", "tier"], ["literal", [...tiers]]];
+    for (const id of ["areas-circle", "areas-letter", "outlines-fill", "outlines-line"]) {
+      if (map.getLayer(id)) map.setFilter(id, filter);
+    }
+  }
+
   // Draw a blue ring around the selected area (and remove it from the previous one).
   function highlight(areaId) {
     if (!map.getSource("areas")) { selectedId = areaId; return; }
@@ -182,5 +193,5 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
     map.flyTo({ center: feature.geometry.coordinates, zoom: Math.max(map.getZoom(), 9), essential: true });
   }
 
-  return { map, showLayer, highlight, flyTo };
+  return { map, showLayer, setTiers, highlight, flyTo };
 }

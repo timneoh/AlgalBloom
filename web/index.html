@@ -42,10 +42,11 @@
         <div id="layer-legend" class="layer-legend" aria-live="polite"></div>
       </form>
 
-      <div class="tier-key" aria-label="Outlook tier key">
-        <span class="tier-dot tier-High" aria-hidden="true">H</span> High
-        <span class="tier-dot tier-Moderate" aria-hidden="true">M</span> Moderate
-        <span class="tier-dot tier-Low" aria-hidden="true">L</span> Low
+      <!-- Tier key; each button shows or hides that tier on the map and in the list (js/tiers.js). -->
+      <div class="tier-key" id="tier-key" role="group" aria-label="Outlook tiers to show">
+        <button type="button" class="tier-toggle" data-tier="High" aria-pressed="true"><span class="tier-dot tier-High" aria-hidden="true">H</span> High</button>
+        <button type="button" class="tier-toggle" data-tier="Moderate" aria-pressed="true"><span class="tier-dot tier-Moderate" aria-hidden="true">M</span> Moderate</button>
+        <button type="button" class="tier-toggle" data-tier="Low" aria-pressed="true"><span class="tier-dot tier-Low" aria-hidden="true">L</span> Low</button>
         <span class="key-note">7-day chlorophyll-a outlook. Not a toxin forecast.</span>
       </div>
     </section>

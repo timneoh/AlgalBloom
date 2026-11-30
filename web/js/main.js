@@ -8,6 +8,7 @@ import { enablePlaceSearch } from "./places.js";
 import { createMap } from "./map.js";
 import { hidePanel, redrawCharts, showPanel } from "./panel.js";
 import { enableResizer } from "./resizer.js";
+import { enableTierToggles } from "./tiers.js";
 
 // If the last successful run is older than this, warn even if status.json doesn't say stale
 // (for example if the daily job itself stopped running).
@@ -82,6 +83,7 @@ async function start() {
   function select(areaId, source) {
     const feature = byId.get(areaId);
     if (!feature) return;
+    showTier(feature.properties.tier); // in case its tier is switched off
     mapApi.highlight(areaId);
     markSelected(areaId);
     if (source === "list") mapApi.flyTo(feature);
@@ -101,13 +103,19 @@ async function start() {
   }
 
   const mapApi = createMap({ container: "map", areas, layers, outlines, onSelect: select });
-  const markSelected = createList({
+  const { markSelected, setTiers } = createList({
     features: areas.features,
     listEl: document.getElementById("area-items"),
     searchEl: document.getElementById("area-search"),
     countEl: document.getElementById("area-count"),
     regionEl: document.getElementById("area-region"),
     onSelect: select,
+  });
+
+  // High / Moderate / Low buttons in the map key.
+  const showTier = enableTierToggles(document.getElementById("tier-key"), (tiers) => {
+    mapApi.setTiers(tiers);
+    setTiers(tiers);
   });
 
   // Town search: typing a place name lists the harvest areas near it and moves the map there.

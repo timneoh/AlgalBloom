@@ -281,3 +281,15 @@ body.resizing .map { pointer-events: none; }
   width: 100%; padding: 8px 10px; margin-bottom: 10px; border: 1px solid #c3ccd5;
   border-radius: 8px; font: inherit; background: var(--surface);
 }
+
+/* Tier buttons in the map key: switched-off tiers are faded and struck through */
+.tier-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #c3ccd5;
+  border-radius: 999px; background: #fff; color: var(--ink); font: inherit; cursor: pointer;
+}
+.tier-toggle:hover { background: var(--accent-soft); }
+.tier-toggle .tier-dot, .tier-key .tier-toggle .tier-dot { margin-left: 0; }
+.tier-toggle[aria-pressed="false"] { border-style: dashed; color: var(--ink-2); text-decoration: line-through; }
+.tier-toggle[aria-pressed="false"] .tier-dot { opacity: 0.3; }
+.tier-key { max-width: 350px; }
+@media (max-width: 800px) { .tier-key { max-width: calc(100% - 16px); bottom: 44px; } .tier-toggle { padding: 4px 6px; } }
