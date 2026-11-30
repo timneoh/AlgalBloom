@@ -133,7 +133,7 @@ We applied the Tasmanian-calibrated forecast, **without refitting anything**, to
 3. **Coastal satellite chlorophyll is optically contaminated.** Absolute OLCI values in the harvest areas (median 7.5 mg m⁻³) are several times typical in-situ values, from tannins, sediment and land adjacency. Anomalies remove the fixed bias, but runoff after heavy rain can still read as a "bloom".
 4. **Cloud.** About a third of area-days have usable data. Long cloudy spells fall back to seasonal climatology (`stale_chl`).
 5. **Satellite drift.** Over Tasmania, OLCI, MODIS and VIIRS all show flat-to-falling surface chlorophyll since 2022 while the Maria Island ship fluorometer rises 2.5–5× (D006). Unexplained.
-6. **Version change:** the operational data (Copernicus 202611 family) reads ~10% lower than the history used here from 2022. Recalibration is needed when the history is replaced.
+6. **Version change.** The daily feed is Copernicus near-real-time version 202207, which matches the history used here (median area ratio 1.000 in both states, 1–7 November 2026). It retires on 12 January 2027. Its replacement, near-real-time 202611, gave identical values in both states on 15–28 November 2026 (656 area-days); two weeks in one season, so the check is repeated before switching. Separately, the reprocessed *multi-year* history (202611) read about 10% lower than ours on one 2024 day over Tasmania and the same on one 2019 day, so recalibration is needed if the history is replaced.
 7. **Calibration drift:** under-confident in 2026 (section 5).
 8. **Weakest in the north / north-west.**
 

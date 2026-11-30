@@ -288,3 +288,10 @@ Subset box 129–150°E, 31–44.5°S, full time range, CSV. Files are in git-ig
 - **Layer:** https://services.thelist.tas.gov.au/arcgis/rest/services/Public/OpenDataWFS/MapServer/31, "LIST Marine Leases", 212 polygons. robots.txt on that host returned 404 (none).
 - **Licence:** the layer's `copyrightText` links **CC BY 3.0 AU** and credits "the LIST © State of Tasmania". Shapes simplified to 5 m and coordinates rounded.
 - **Use:** neutral outlines for orientation (`pipeline/fetch/tas_leases.py`). Leases are not ShellMAP harvest areas and include finfish; 135 of 212 touch a harvest area, and 51 of the 57 harvest areas have at least one. The harvest-area layer (92) stays unpublished.
+
+## OLCI daily feed: version 202207 against 202611 (checked 2026-11-30)
+
+- **Availability:** `copernicusmarine.describe` lists NRT 202611 (released 2026-11-24, no retirement date) with `arco-geo-series` and `arco-time-series`, so regional subsetting now works. This supersedes the earlier note that it did not. 202207 retires 2027-01-12T13:00Z.
+- **Comparison** (`pipeline/fetch/recon_nrt_version.py`; pass rule written before the results): 15–28 Nov 2026, same grid and land flags. Every pixel valid in both versions is identical (Tas 262,290; SA 981,108), as are all area-day medians (Tas 361; SA 295), coverage, probabilities and tiers (57/57 and 49/49).
+- **Not the same file twice:** the versions are separate stores; files carry different creation dates (2023-04-26 and 2026-11-19) and processor versions (OLCI-A 07.02NR and 08.01NR in the attributes). Those attributes are stamped once per store, so they may not describe each day's processing.
+- **Limits:** one season, 10–11 days with usable data. Repeat before switching. It says nothing about the multi-year 202611 history.
