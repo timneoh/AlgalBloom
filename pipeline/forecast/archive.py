@@ -16,6 +16,7 @@ Run:  uv run python -m pipeline.forecast.archive --seed
 """
 
 import argparse
+from pathlib import Path
 
 import pandas as pd
 
@@ -32,11 +33,22 @@ FORECAST_COLS = ["issue_date", "area_id", "model_version", "score", "p", "tier",
 SEED_DAYS = 120
 
 
-def load_chl() -> pd.DataFrame:
+def chl_path(prefix: str = "") -> Path:
+    """The chl archive file; prefix "" = Tasmania, "sa_" = South Australia."""
+    return CHL_PATH.with_name(prefix + CHL_PATH.name)
+
+
+def forecast_path(prefix: str = "") -> Path:
+    """The issued-forecast archive file, per region prefix."""
+    return FORECAST_PATH.with_name(prefix + FORECAST_PATH.name)
+
+
+def load_chl(prefix: str = "") -> pd.DataFrame:
     """The chl archive (empty frame with the right columns if it doesn't exist yet)."""
-    if not CHL_PATH.exists():
+    path = chl_path(prefix)
+    if not path.exists():
         return pd.DataFrame(columns=CHL_COLS).astype({"date": "datetime64[ns]"})
-    return pd.read_csv(CHL_PATH, parse_dates=["date"])
+    return pd.read_csv(path, parse_dates=["date"])
 
 
 def upsert_chl(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
@@ -54,24 +66,25 @@ def upsert_forecasts(old: pd.DataFrame, today: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values(["issue_date", "area_id"]).reset_index(drop=True)
 
 
-def load_forecasts() -> pd.DataFrame:
+def load_forecasts(prefix: str = "") -> pd.DataFrame:
     """The issued-forecast archive (empty if none yet)."""
-    if not FORECAST_PATH.exists():
+    path = forecast_path(prefix)
+    if not path.exists():
         return pd.DataFrame(columns=FORECAST_COLS)
-    return pd.read_csv(FORECAST_PATH, dtype={"issue_date": str})
+    return pd.read_csv(path, dtype={"issue_date": str})
 
 
-def save(chl: pd.DataFrame, forecasts: pd.DataFrame) -> None:
+def save(chl: pd.DataFrame, forecasts: pd.DataFrame, prefix: str = "") -> None:
     """Write both archive files (compact numbers, ISO dates)."""
     ARCHIVE_DIR.mkdir(exist_ok=True)
     num = ["chl", "chl_core"]  # float32 from the extraction; float64 so float_format applies
     chl = chl.astype({c: "float64" for c in num})
     chl.assign(date=chl["date"].dt.strftime("%Y-%m-%d")).to_csv(
-        CHL_PATH, index=False, float_format="%.5g"
+        chl_path(prefix), index=False, float_format="%.5g"
     )
     # Appending to an empty archive leaves object columns, which ignore float_format.
     forecasts = forecasts.astype({"score": "float64", "p": "float64"})
-    forecasts.to_csv(FORECAST_PATH, index=False, float_format="%.5g")
+    forecasts.to_csv(forecast_path(prefix), index=False, float_format="%.5g")
 
 
 def seed() -> None:

@@ -37,8 +37,36 @@ function sstText(value) {
   return value == null ? "n/a" : `${value > 0 ? "+" : ""}${value.toFixed(1)} °C`;
 }
 
+// Wording that differs by state: the official program, its page, and what the area is.
+function regionText(p, off) {
+  if (p.region === "sa") {
+    return {
+      state: "South Australia", program: "SASQAP", page: off.url, status: "See official page",
+      coverage: `PIRSA aquaculture zone ${p.harvest_area} (${p.growing_area}), and waters within 2 km. This is not a SASQAP harvest area.`
+        + (p.class_permitted ? ` Farming permitted: ${p.class_permitted}.` : ""),
+      mapUrl: off.url, mapText: "SASQAP harvesting status (PIRSA)",
+    };
+  }
+  return {
+    state: "Tasmania", program: "ShellMAP", page: off.url || SHELLMAP_PAGE, status: statusWords(off.status),
+    coverage: `ShellMAP harvest area ${p.harvest_area}, ${p.growing_area}, and waters within 2 km. Shown as a point pending boundary licensing.`,
+    mapUrl: off.map_url || SHELLMAP_PAGE,
+    mapText: off.map_url ? "Official boundary map (ShellMAP management plan, PDF)" : "Official growing areas (ShellMAP)",
+  };
+}
+
+// The official-status section of "More info". South Australia's status is not archived here.
+function statusHtml(off, r) {
+  if (r.program === "SASQAP") {
+    return `<p>Not recorded here. <a href="${escapeHtml(r.page)}" rel="noopener">SASQAP harvesting status</a></p>`;
+  }
+  return `<p>${escapeHtml(r.status)}${off.since ? ` since ${formatShortDate(off.since)} ${off.since.slice(0, 4)}` : ""}${off.snapshot_date ? ` (notice archived ${formatShortDate(off.snapshot_date)})` : ""}.
+        <a href="${escapeHtml(r.page)}" rel="noopener">Current notice</a></p>`;
+}
+
 // The short summary block (always visible).
 function summaryHtml(p, ev, off) {
+  const r = regionText(p, off);
   const trend = TREND[ev.trend] || "";
   return `
     <div class="tier-band tier-band-${p.tier}">
@@ -52,15 +80,16 @@ function summaryHtml(p, ev, off) {
     <dl class="facts">
       <dt>Chlorophyll-a</dt><dd>${ev.score_log10_anomaly == null ? "n/a" : `<strong>${ratioText(ev.score_log10_anomaly)}</strong> monthly median`} ${trend ? `<span class="trend">${trend}</span>` : ""}</dd>
       <dt>Cloud-free days</dt><dd>${ev.clear_days_of_14 ?? 0} of 14</dd>
-      <dt>ShellMAP status</dt><dd>${escapeHtml(statusWords(off.status))}</dd>
+      <dt>${r.program} status</dt><dd>${escapeHtml(r.status)}</dd>
     </dl>
     <p class="mini-chart-title">Probability, 90 days</p>
     <div class="mini-chart" id="panel-spark"></div>
-    <p class="one-line-disclaimer">Experimental. Indicates algal biomass, not toxins. Refer to <a href="${escapeHtml(off.url || SHELLMAP_PAGE)}" rel="noopener">ShellMAP</a> for harvest status.</p>`;
+    <p class="one-line-disclaimer">Experimental. Indicates algal biomass, not toxins. Refer to <a href="${escapeHtml(r.page)}" rel="noopener">${r.program}</a> for harvest status.</p>`;
 }
 
 // The "More info" section (closed until the reader opens it).
 function moreInfoHtml(p, ev, ctx, off) {
+  const r = regionText(p, off);
   return `
     <details class="more-info">
       <summary>More info</summary>
@@ -75,9 +104,8 @@ function moreInfoHtml(p, ev, ctx, off) {
       <p class="note">Relative to the area's 2016–2022 median for the month.</p>
 
       <h3>Coverage</h3>
-      <p>ShellMAP harvest area ${escapeHtml(p.harvest_area)}, ${escapeHtml(p.growing_area)}, and waters within 2 km.
-        Shown as a point pending boundary licensing.</p>
-      <p><a href="${escapeHtml(off.map_url || SHELLMAP_PAGE)}" rel="noopener">${off.map_url ? "Official boundary map (ShellMAP management plan, PDF)" : "Official growing areas (ShellMAP)"}</a></p>
+      <p>${escapeHtml(r.coverage)}</p>
+      <p><a href="${escapeHtml(r.mapUrl)}" rel="noopener">${r.mapText}</a></p>
 
       <h3>90-day record</h3>
       <div class="chart" id="panel-charts"><p class="note">Loading…</p></div>
@@ -85,9 +113,8 @@ function moreInfoHtml(p, ev, ctx, off) {
       <h3>Sea surface temperature</h3>
       <p>${sstText(ctx.sst_anomaly_c)} relative to the 1991–2020 mean. Not used in the forecast.</p>
 
-      <h3>ShellMAP status</h3>
-      <p>${escapeHtml(statusWords(off.status))}${off.since ? ` since ${formatShortDate(off.since)} ${off.since.slice(0, 4)}` : ""}${off.snapshot_date ? ` (notice archived ${formatShortDate(off.snapshot_date)})` : ""}.
-        <a href="${escapeHtml(off.url || SHELLMAP_PAGE)}" rel="noopener">Current notice</a></p>
+      <h3>${r.program} status</h3>
+      ${statusHtml(off, r)}
 
       <h3>Limitations</h3>
       <ul class="caveats">
@@ -107,11 +134,12 @@ export function showPanel(panelEl, feature, status, onClose, moveFocus) {
   const ev = p.evidence || {};
   const ctx = p.context || {};
   const off = p.official || {};
+  const cutoffs = p.tier_cutoffs || status.tier_cutoffs; // each state has its own cut-offs
   panelEl.innerHTML = `
     <div class="panel-head">
       <div>
         <h2 id="panel-title">${escapeHtml(p.harvest_area)}</h2>
-        <p class="sub">${escapeHtml(p.growing_area)}, Tasmania</p>
+        <p class="sub">${escapeHtml(p.growing_area)}, ${regionText(p, off).state}</p>
       </div>
       <button type="button" class="close-btn" aria-label="Close area details">Close</button>
     </div>
@@ -128,17 +156,17 @@ export function showPanel(panelEl, feature, status, onClose, moveFocus) {
   const details = panelEl.querySelector(".more-info");
   const seriesPromise = loadSeries(p.timeseries);
   seriesPromise
-    .then((series) => drawSparkline(sparkEl, series, status.tier_cutoffs))
+    .then((series) => drawSparkline(sparkEl, series, cutoffs))
     .catch(() => { sparkEl.innerHTML = `<p class="note">History not available.</p>`; });
   redrawOpenCharts = () => seriesPromise.then((series) => {
-    drawSparkline(sparkEl, series, status.tier_cutoffs);
-    if (chartsEl.dataset.drawn) drawCharts(chartsEl, series, status.tier_cutoffs);
+    drawSparkline(sparkEl, series, cutoffs);
+    if (chartsEl.dataset.drawn) drawCharts(chartsEl, series, cutoffs);
   }).catch(() => {});
   details.addEventListener("toggle", () => {
     if (!details.open || chartsEl.dataset.drawn) return;
     chartsEl.dataset.drawn = "true";
     seriesPromise
-      .then((series) => drawCharts(chartsEl, series, status.tier_cutoffs))
+      .then((series) => drawCharts(chartsEl, series, cutoffs))
       .catch(() => { chartsEl.innerHTML = `<p class="note">The 90-day history could not be loaded.</p>`; });
   });
 }

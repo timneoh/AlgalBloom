@@ -4,7 +4,7 @@
 
 ## What is this?
 
-It is a free website that gives a **7-day outlook for each of 57 shellfish harvest areas in Tasmania**. For each area, it gives the chance that the water will turn **unusually green** in the coming week. It updates itself every day.
+It is a free website that gives a **7-day outlook for 57 shellfish harvest areas in Tasmania and 49 aquaculture zones in South Australia**. For each area, it gives the chance that the water will turn **unusually green** in the coming week. It updates itself every day.
 
 ## Why "green"?
 
@@ -25,11 +25,13 @@ The idea is simple, and it is a little like a weather saying: **"if it has been 
 1. **Compare with normal.** For each area, the latest readings are compared with that area's usual level for the time of year. For example, "3 times greener than a normal November".
 2. **Look back two weeks.** The last 14 days are averaged. Clear days count fully, and partly cloudy days count less.
 3. **Turn it into a percentage.** A formula, tuned on past data, converts "how unusual" into "chance of an unusually green week ahead", for example 64%.
-4. **Sort into three levels.** **High**, **Moderate** or **Low**. The cut-offs are set so that in an ordinary week only about 1 area in 20 is rated High.
+4. **Sort into three levels.** **High**, **Moderate** or **Low**. The cut-offs were set so that only about 1 normal week in 20 would be rated High. Each state has its own cut-offs.
 
 If an area has been cloudy for two weeks, there is nothing recent to go on. The tool then shows the usual chance for that time of year, and says so.
 
 ## How was it trained and tested?
+
+This section describes Tasmania first; South Australia follows.
 
 The data was split by time, the way a fair exam is set:
 
@@ -47,16 +49,18 @@ The exam was sat by **version 1.0**. The website now runs **version 1.1**, which
 - A more complex model that also used **weather, sea temperature and currents did not do better**, so the simpler method was kept.
 - In **South Australia**, applied with no changes, it showed **Low** in May 2025, when a few *Karenia* cells were already present in Gulf St Vincent, and **High** by late June. The next sample, on 3 July, found a dense bloom. Nothing was sampled in between, so this **does not show early warning**.
 
+**South Australia** was set up later, with its own normal levels (2016–2022) and its own tuning (2023 only). The pass mark for going live was written down before looking at any results. On 2024–2026, marked once, it beat every comparison in every year. High weeks were unusually green about 5 times in 10, and Low weeks about 1 in 10. High was rated more often than intended: about 1 normal week in 11. The version that was tested is the one on the website.
+
 ## What it cannot do
 
 - **It does not detect toxins.** Checked against harmful-algae counts at a monitoring station near Maria Island, it flagged weeks with harmful algae no more often than weeks without.
 - **It cannot see a bloom before it starts.** It reacts once the water begins to change.
 - **Coastal readings can be fooled.** Muddy or tea-coloured water after heavy rain can look like algae from space.
-- **Areas are shown as dots, not outlines**, until the boundary data licence is confirmed. Each area links to the official ShellMAP map.
-- **South Australia shows map layers only** for now, until its harvest-area boundaries are available.
+- **Tasmanian areas are shown as dots, not outlines**, until the boundary data licence is confirmed. Each area links to the official ShellMAP map.
+- **South Australian areas are aquaculture zones**, not the official harvest areas. Some are for tuna, fish or algae rather than shellfish.
 
 ## Is it being checked?
 
-Yes. Every published outlook is saved. Once each week has passed, the website's **Verification** page compares it with what the satellite actually saw, with any official harvest-area changes, and with the weekly government algae and toxin test results.
+Yes. Every published outlook is saved. Once each week has passed, the website's **Verification** page compares it with what the satellite actually saw, and, in Tasmania, with official harvest-area changes and the government's algae and toxin test results.
 
 **Live site:** https://timneoh.github.io/AlgalBloom/

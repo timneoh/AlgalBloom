@@ -33,7 +33,7 @@ import pandas as pd
 import xarray as xr
 
 from pipeline.config import SA_BBOX, TAS_BBOX
-from pipeline.forecast import archive, area_pixels, inputs, score
+from pipeline.forecast import archive, area_pixels, inputs, sa, score
 from pipeline.forecast import sst as sstmod
 from pipeline.model import deploy, sst_climatology
 from pipeline.publish import rasters, site, verification, web
@@ -85,10 +85,10 @@ def chl_stats(
 
 def map_layers(
     issue: pd.Timestamp, work: Path, out: Path, areas: area_pixels.AreaSet, run: Run
-) -> tuple[dict, pd.Series | None]:
-    """Chl composite and SST anomaly layers for both regions; per-area SST context (Tas)."""
+) -> tuple[dict, dict[str, pd.Series]]:
+    """Chl composite and SST anomaly layers for both regions; per-area SST context per region."""
     layers: dict = {"chl": {}, "sst_anomaly": {}}
-    sst_area = None
+    sst_area: dict[str, pd.Series] = {}
     start7 = (issue - pd.Timedelta(days=10)).strftime("%Y-%m-%d")
     start_sst = (issue - pd.Timedelta(days=4)).strftime("%Y-%m-%d")
     end = issue.strftime("%Y-%m-%d")
@@ -112,8 +112,10 @@ def map_layers(
             info.update({"date": day, "description": "OSTIA SST relative to the 1991–2020 "
                          "daily mean."})  # fmt: skip
             layers["sst_anomaly"][region] = info
-            if region == "tas":
-                sst_area = sstmod.area_anomalies(lat, lon, anom, area_pixels.footprints(areas))
+            region_areas = areas if region == "tas" else sa.load_areas()[0]
+            sst_area[region] = sstmod.area_anomalies(
+                lat, lon, anom, area_pixels.footprints(region_areas)
+            )
         except Exception as e:  # noqa: BLE001
             run.note(f"sst layer {region}", e)
     return layers, sst_area
@@ -139,7 +141,14 @@ def build_site(
     today, history = score.run(chl, dep, areas.area_ids, issue, HISTORY_DAYS)
     layers, sst_area = map_layers(issue, work, out, areas, run)
 
-    gj = site.areas_geojson(today, areas.meta, issue, dep.model_version, sst_area)
+    gj = site.areas_geojson(today, areas.meta, issue, dep.model_version, sst_area.get("tas"))
+    sa_out: dict | None = None
+    try:  # South Australia must never stop the Tasmanian outlook
+        sa_out = sa.run(issue, now, out, work / "sa", MAX_CHL_AGE_DAYS, chl_stats,
+                        sst_area.get("sa"), HISTORY_DAYS)  # fmt: skip
+        gj["features"] += sa_out["features"]
+    except Exception as e:  # noqa: BLE001
+        run.note("South Australia outlook", e)
     site.write_json(out / "areas.geojson", gj)
     issued = archive.load_forecasts()
     fc = today.assign(issue_date=issue.strftime("%Y-%m-%d"), model_version=dep.model_version,
@@ -161,15 +170,20 @@ def build_site(
                    "sst_date": layers["sst_anomaly"].get("tas", {}).get("date")},
         "tier_counts": {t: int(tiers.get(t, 0)) for t in ("Low", "Moderate", "High")},
         "stale_chl_areas": int(today["stale_chl"].sum()),
-        "regions": {"tas": "forecast", "sa": "map layers only: SA harvest areas pending PIRSA"},
-        "disclaimer": site.DISCLAIMER, "attribution": site.ATTRIBUTION,
+        "regions": {"tas": "ShellMAP harvest areas",
+                    "sa": "PIRSA aquaculture zones, not SASQAP harvest areas"
+                    if sa_out else "not available today"},
+        "sa": sa_out["status"] if sa_out else None,
+        "disclaimer": site.DISCLAIMER, "attribution": [*site.ATTRIBUTION, sa.CREDIT],
     })  # fmt: skip
     try:  # the Verification page must never stop the forecast
-        verification.write(out, chl, issued_all, dep, areas.meta, latest)
+        verification.write(out, chl, issued_all, dep, areas.meta, latest, sa_out)
     except Exception as e:  # noqa: BLE001
         run.note("verification page", e)
     if save_archive:
         archive.save(chl, issued_all)
+        if sa_out:
+            archive.save(sa_out["chl"], sa_out["issued"], sa.ARCHIVE_PREFIX)
     return fc
 
 

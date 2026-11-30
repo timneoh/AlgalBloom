@@ -27,7 +27,7 @@ const START_BOUNDS = [[131.5, -44.0], [149.0, -31.8]];
 
 // Create the map and keep our data layers on it, even if the basemap has to be swapped for
 // the fallback. Returns a small object with functions the rest of the page uses.
-export function createMap({ container, areas, layers, onSelect }) {
+export function createMap({ container, areas, layers, outlines, onSelect }) {
   const map = new maplibregl.Map({
     container,
     style: BASEMAP_URL,
@@ -67,6 +67,7 @@ export function createMap({ container, areas, layers, onSelect }) {
     clearTimeout(timer);
     if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", SEA_COLOUR);
     addRasterLayers();
+    addOutlines();
     addAreaLayers();
     showLayer(activeLayer);
     highlight(selectedId);
@@ -95,6 +96,20 @@ export function createMap({ container, areas, layers, onSelect }) {
         );
       }
     }
+  }
+
+  // Draw the South Australian zone shapes, tinted by today's tier, under the markers. Zones
+  // without an outlook today are left out.
+  function addOutlines() {
+    if (map.getSource("outlines")) return;
+    const tierOf = new Map(areas.features.map((f) => [f.properties.area_id, f.properties.tier]));
+    const shapes = outlines.features
+      .filter((f) => tierOf.has(f.properties.area_id))
+      .map((f) => ({ ...f, properties: { ...f.properties, tier: tierOf.get(f.properties.area_id) } }));
+    map.addSource("outlines", { type: "geojson", data: { type: "FeatureCollection", features: shapes } });
+    const colour = ["match", ["get", "tier"], "High", TIER_COLOURS.High, "Moderate", TIER_COLOURS.Moderate, TIER_COLOURS.Low];
+    map.addLayer({ id: "outlines-fill", type: "fill", source: "outlines", paint: { "fill-color": colour, "fill-opacity": 0.3 } });
+    map.addLayer({ id: "outlines-line", type: "line", source: "outlines", paint: { "line-color": "#1a1a19", "line-width": 1 } });
   }
 
   // Add the harvest-area markers: a coloured circle plus the tier letter, larger for higher

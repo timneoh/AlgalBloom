@@ -71,7 +71,7 @@ async function start() {
     console.error(err);
     return;
   }
-  const { status, areas, layers } = data;
+  const { status, areas, layers, outlines } = data;
   renderBanner(banner, status);
   renderAttribution(document.getElementById("attribution"), status);
 
@@ -100,12 +100,13 @@ async function start() {
     document.getElementById("area-list-heading").focus();
   }
 
-  const mapApi = createMap({ container: "map", areas, layers, onSelect: select });
+  const mapApi = createMap({ container: "map", areas, layers, outlines, onSelect: select });
   const markSelected = createList({
     features: areas.features,
     listEl: document.getElementById("area-items"),
     searchEl: document.getElementById("area-search"),
     countEl: document.getElementById("area-count"),
+    regionEl: document.getElementById("area-region"),
     onSelect: select,
   });
 

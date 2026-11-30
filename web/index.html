@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <a class="skip-link" href="#area-list-heading">Skip to harvest areas</a>
+  <a class="skip-link" href="#area-list-heading">Skip to areas</a>
 
   <header class="site-header">
     <div class="brand">
@@ -30,7 +30,7 @@
 
   <main class="layout">
     <section class="map-wrap" aria-label="Map">
-      <div id="map" class="map" role="region" aria-label="Map of harvest areas. Keyboard users: use the harvest area list."></div>
+      <div id="map" class="map" role="region" aria-label="Map of areas. Keyboard users: use the area list."></div>
 
       <form class="layer-control" id="layer-control" aria-label="Map layers">
         <fieldset>
@@ -59,10 +59,16 @@
       <section id="panel" class="panel" hidden tabindex="-1" aria-labelledby="panel-title"></section>
 
       <section class="area-list" aria-labelledby="area-list-heading">
-        <h2 id="area-list-heading" tabindex="-1">Harvest areas, Tasmania</h2>
-        <p class="region-note">South Australia: layers only. Area forecasts pending boundary data.</p>
+        <h2 id="area-list-heading" tabindex="-1">Areas</h2>
+        <p class="region-note">Tasmania: ShellMAP harvest areas. South Australia: PIRSA aquaculture zones, not SASQAP harvest areas. Tier cut-offs differ by state.</p>
+        <label class="search-label" for="area-region">State</label>
+        <select id="area-region">
+          <option value="all">All</option>
+          <option value="tas">Tasmania</option>
+          <option value="sa">South Australia</option>
+        </select>
         <label class="search-label" for="area-search">Search</label>
-        <input id="area-search" type="search" placeholder="Town, growing area or zone" autocomplete="off">
+        <input id="area-search" type="search" placeholder="Area, zone or Tasmanian town" autocomplete="off">
         <!-- Harvest areas near a searched town (js/places.js). Hidden until a town matches. -->
         <div id="place-results" class="place-results" hidden aria-live="polite"></div>
         <p id="area-count" class="area-count" aria-live="polite"></p>

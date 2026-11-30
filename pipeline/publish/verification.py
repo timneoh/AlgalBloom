@@ -34,6 +34,7 @@ from pipeline.publish import web
 
 THRESHOLDS_PATH = REPO_ROOT / "models" / "label_thresholds_tas.json"
 EVALUATION_PATH = REPO_ROOT / "models" / "evaluation_tas.json"
+SA_EVALUATION_PATH = REPO_ROOT / "models" / "sa_zones_evaluation.json"
 LOOKBACK_DAYS = 7
 TIER_RANK = {"Low": 0, "Moderate": 1, "High": 2}
 
@@ -217,21 +218,10 @@ def _pct(x) -> str:
     return "–" if x is None or pd.isna(x) else f"{x * 100:.0f}%"
 
 
-def markdown_page(
-    summary: dict,
-    changes: pd.DataFrame,
-    findings: pd.DataFrame,
-    bt: dict,
-    first_check: pd.Timestamp | None,
-) -> str:
-    """The page body in markdown (rendered with the site template)."""
+def outcome_section(title: str, summary: dict, first_check: pd.Timestamp | None) -> list[str]:
+    """One state's satellite scores (or when the first are due), as markdown lines."""
     lines = [
-        "# Verification",
-        "",
-        "Published outlooks compared with observed outcomes. Records begin "
-        f"{_fmt_date(summary.get('first_issue'))}. Updated daily.",
-        "",
-        "## Satellite outcome",
+        f"## {title}",
         "",
         "Outcome: 7-day mean chlorophyll-a above the area's monthly 90th percentile "
         "(the forecast target).",
@@ -268,6 +258,27 @@ def markdown_page(
             "sample is much smaller than the count.",
             "",
         ]
+    return lines
+
+
+def markdown_page(
+    summary: dict,
+    changes: pd.DataFrame,
+    findings: pd.DataFrame,
+    bt: dict,
+    first_check: pd.Timestamp | None,
+    extra: list[str],
+) -> str:
+    """The page body in markdown (rendered with the site template)."""
+    lines = [
+        "# Verification",
+        "",
+        "Published outlooks compared with observed outcomes. Records begin "
+        f"{_fmt_date(summary.get('first_issue'))}. Updated daily.",
+        "",
+    ]
+    lines += outcome_section("Satellite outcome: Tasmania", summary, first_check)
+    lines += extra
     lines += [
         "## ShellMAP status changes",
         "",
@@ -331,7 +342,7 @@ def reference_section(path: Path = EVALUATION_PATH) -> list[str]:
         "bgc": "Copernicus BGC model",
     }
     lines = [
-        "## Reference: independent test, 2024–2026",
+        "## Reference: independent test, Tasmania, 2024–2026",
         "",
         "Scored once before release (model version 1.0; the live version is 1.1). "
         f"Outcome rate {_pct(ev['positive_rate'])}.",
@@ -342,8 +353,49 @@ def reference_section(path: Path = EVALUATION_PATH) -> list[str]:
     for k, label in names.items():
         m = ev["overall"][k]
         lines.append(f"| {label} | {m['pr_auc']:.2f} | {m['brier']:.3f} |")
-    lines += ["", "Details: [model card](model-card.html).", ""]
+    lines.append("")
+    if SA_EVALUATION_PATH.exists():
+        sa = json.loads(SA_EVALUATION_PATH.read_text(encoding="utf-8"))["overall"]
+        lines += [
+            "## Reference: test, South Australia, 2024–2026",
+            "",
+            "Scored once before release (model version persistence-sa-1.0, the live version). "
+            f"Outcome rate {_pct(sa['rate'])}.",
+            "",
+            "| Method | PR-AUC | Brier score |",
+            "|---|---|---|",
+        ]
+        for k, label in {
+            "persistence": "Outlook method",
+            "clim": "Climatology",
+            "bgc": "Copernicus BGC model",
+        }.items():
+            m = sa["methods"][k]
+            lines.append(f"| {label} | {m['pr_auc']:.2f} | {m['brier']:.3f} |")
+        lines.append("")
+    lines += ["Details: [model card](model-card.html).", ""]
     return lines
+
+
+def region_summary(
+    chl: pd.DataFrame,
+    issued: pd.DataFrame,
+    dep: score.Deployment,
+    meta: pd.DataFrame,
+    latest: pd.Timestamp,
+    thresholds: pd.DataFrame,
+) -> tuple[dict, pd.Timestamp | None]:
+    """Scores for one state, and when its first outlook can be verified."""
+    if issued.empty:
+        outcomes = pd.DataFrame(columns=["area_id", "date", "y", "complete"])
+    else:
+        start = pd.to_datetime(issued["issue_date"]).min()
+        ids = meta["area_id"].tolist()
+        outcomes = observed_outcomes(chl, dep, ids, thresholds, start, latest)
+    s = summarise(verify(issued, outcomes, dep))
+    if not s.get("first_issue"):
+        return s, None
+    return s, pd.to_datetime(s["first_issue"]) + pd.Timedelta(days=T.HORIZON_DAYS + 2)
 
 
 def write(
@@ -353,24 +405,23 @@ def write(
     dep: score.Deployment,
     meta: pd.DataFrame,
     latest: pd.Timestamp,
+    sa: dict | None = None,
 ) -> dict:
-    """Compute everything and write site/verification.html and site/verification.json."""
-    area_ids = meta["area_id"].tolist()
-    if len(issued):
-        start = pd.to_datetime(issued["issue_date"]).min()
-        outcomes = observed_outcomes(chl, dep, area_ids, load_thresholds(), start, latest)
-    else:
-        outcomes = pd.DataFrame(columns=["area_id", "date", "y", "complete"])
-    v = verify(issued, outcomes, dep)
-    summary = summarise(v)
+    """Compute everything and write site/verification.html and site/verification.json.
+
+    `sa` is the South Australian run (pipeline.forecast.sa.run), or None if it failed today.
+    """
+    summary, first_check = region_summary(chl, issued, dep, meta, latest, load_thresholds())
+    extra, sa_summary = [], None
+    if sa:
+        keys = ("chl", "issued", "dep", "meta", "latest", "thresholds")
+        sa_summary, sa_first = region_summary(*(sa[x] for x in keys))
+        extra = outcome_section(
+            "Satellite outcome: South Australia (aquaculture zones)", sa_summary, sa_first
+        )
     changes = status_changes(meta, issued)
     findings, bt = biotoxin_findings(meta, issued)
-    first_check = (
-        pd.to_datetime(summary["first_issue"]) + pd.Timedelta(days=T.HORIZON_DAYS + 2)
-        if summary.get("first_issue")
-        else None
-    )
-    body = web.render_markdown(markdown_page(summary, changes, findings, bt, first_check))
+    body = web.render_markdown(markdown_page(summary, changes, findings, bt, first_check, extra))
     (site / "verification.html").write_text(
         web.render_page("Verification", body, "verification.html"), encoding="utf-8"
     )
@@ -378,6 +429,7 @@ def write(
         site / "verification.json",
         {
             "summary": summary,
+            "summary_sa": sa_summary,
             "status_changes": changes.to_dict(orient="records"),
             "biotoxin_news": {**bt, "findings": findings.to_dict(orient="records")},
         },

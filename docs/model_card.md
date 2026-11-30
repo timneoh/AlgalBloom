@@ -1,4 +1,6 @@
-# Model card: 7-day chlorophyll-a outlook (Tasmania)
+# Model card: 7-day chlorophyll-a outlook (Tasmania and South Australia)
+
+Sections 1–8 describe the Tasmanian model unless stated. South Australia is in section 7a.
 
 **Version:** 1.1 deployed (Phase 4, 2026-11-18); evaluated as 1.0 (Phase 3) · **Method:** calibrated chlorophyll persistence · **Code:** `pipeline/model/`, `pipeline/forecast/`
 
@@ -17,7 +19,7 @@ For each Tasmanian shellfish harvest area and each issue day *t*, the probabilit
 ## 2. Intended use and users
 
 - **For:** aquaculture operators and interested public, as **situational awareness** ("conditions near my lease have been unusually green and are likely to stay so this week").
-- **Not for:** harvest, closure or food-safety decisions; toxin prediction; areas outside the 57 Tasmanian harvest areas (South Australia is a transfer test only, section 7).
+- **Not for:** harvest, closure or food-safety decisions; toxin prediction; areas outside the 57 Tasmanian harvest areas and 49 South Australian aquaculture zones (section 7a). Section 7 is a separate transfer test.
 
 ## 3. How it works
 
@@ -99,6 +101,30 @@ We applied the Tasmanian-calibrated forecast, **without refitting anything**, to
 - Satellite-label skill transferred: PR-AUC 0.63–0.80 against bloom-week rates of 0.13–0.23.
 
 **Caveats:** 6–9 samples per station since 2024, and the circles are not harvest areas. This is one bloom at one station, and it does not show early warning. An earlier version of this card reported the first High as "11 days earlier" than the 3 July sample, which overstated what two widely spaced samples can show.
+
+## 7a. South Australian aquaculture zones
+
+**Version:** persistence-sa-1.0, live and tested unchanged. **Areas:** 49 PIRSA aquaculture zones and sectors, **not SASQAP harvest areas**; 8 more lie outside the satellite history and 1 inactive sector is left out. Same extraction, label and score as Tasmania, with each zone's own 2016–2022 baselines and thresholds.
+
+**Go/no-go, fixed before any result:** on 2023, with calibration and cut-offs fitted on other months, the outlook had to beat seasonal climatology and the actual 2023 rate on Brier score, with tier outcome rates in order. It scored 0.0873, against 0.0966 for both; High 38%, Moderate 14%, Low 7%. Tasmania's v1.0 calibration, unchanged, scored 0.0910, so the South Australian calibration was used. It was then frozen (commit 6f73e19) and scored once.
+
+**Test, 2024-01 to 2026-09** (47,181 zone-days; `models/sa_zones_evaluation.json`):
+
+| Method | PR-AUC | Brier |
+|---|---|---|
+| **Outlook (persistence)** | **0.488** | **0.129** |
+| Seasonal climatology | 0.187 | 0.160 |
+| Copernicus BGC model (perfect hindsight) | 0.174 | 0.160 |
+| *Bloom-week rate* | *0.188* | – |
+
+| PR-AUC | 2024 | 2025 | 2026 | West Coast | Lower Eyre | Spencer Gulf | Yorke / KI |
+|---|---|---|---|---|---|---|---|
+| Outlook | 0.433 | 0.446 | 0.563 | 0.340 | 0.551 | 0.545 | 0.451 |
+| Bloom-week rate | 0.186 | 0.135 | 0.264 | 0.139 | 0.240 | 0.171 | 0.212 |
+
+**Tiers** (Moderate ≥ 0.121, High ≥ 0.210): High weeks were bloom weeks 52% of the time, Moderate 24%, Low 9%. High was assigned to 9.4% of normal weeks and Moderate or above to 27%, against the 5% and 20% intended, and probabilities were too low throughout (for example 0.22 forecast, 0.35 observed). 2023 was a quieter year than 2024–2026.
+
+**Caveats:** the test was not fully untouched, because three South Australian stations were examined earlier (section 7). Neighbouring zones share pixels within their 2 km buffers. Some zones are for tuna, finfish or algae. The live feed matches the history over 1–7 Nov 2026 (226 zone-days, median ratio 1.000).
 
 ## 8. Known failure modes and limitations
 

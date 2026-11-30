@@ -273,3 +273,12 @@ Subset box 129–150°E, 31–44.5°S, full time range, CSV. Files are in git-ig
 - **Result:** 1,283 places (4 cities, 61 towns, 88 villages, 464 hamlets, 146 suburbs, 520 localities). Spot check: Devonport (city) at 41.1798°S, 146.3613°E.
 - **Licence:** © OpenStreetMap contributors, Open Database License 1.0 (https://www.openstreetmap.org/copyright).
 - **Not used:** Geoscience Australia Composite Gazetteer. `services.ga.gov.au/robots.txt` returned 403, the MapServer copyright text is "Geoscience Australia", and data.gov.au lists the licence as "Not Specified".
+
+## PIRSA aquaculture zones, South Australia (verified 2026-11-30)
+
+- **Dataset:** "Aquaculture Zones", Department of Primary Industries and Regions, https://data.sa.gov.au/data/dataset/aquaculture-zones. GeoJSON zip, 76 polygons: 58 aquaculture zones and 18 exclusion zones.
+- **Licence:** the `License.txt` inside the zip says **CC BY 3.0 AU**; the Data SA record says CC BY 4.0. We credit 3.0 AU. Changes made: exclusion zones and one inactive sector removed, shapes repaired and simplified (30 m).
+- **Access:** the file host (`www.dptiapps.com.au`) has robots.txt `Disallow: /`, so the zip was downloaded by hand in a browser. An automated download made on 2026-11-30 before its robots.txt had been read was deleted.
+- **Not SASQAP harvest areas.** 49 of the 57 active zones lie inside the OLCI history boxes.
+- **NRT check:** OLCI NRT 202207 against MY 202211 over 1–7 Nov 2026: 226 zone-days, 49 zones, median ratio 1.000.
+- **BGC baseline:** `cmems_mod_glo_bgc_my_0.25deg_P1D-m` version 202406 for SA_BBOX padded by 0.5° (`history_bgc.py`, `sa_zones`).

@@ -150,3 +150,21 @@ def test_status_change_effective_date():
     assert V.effective_date(None, None, snap) == snap
     assert V.effective_date("2026-12-01T00:00:00+11:00", None, snap) == snap
     assert V.effective_date("2026-11-02T00:00:00+11:00", "2026-11-04T00:00:00+11:00", snap) == snap
+
+
+def test_sa_zone_files_agree():
+    """Pixel lists, outlines and the frozen model cover the same SA zones, with no overlap in IDs."""
+    import json
+
+    from pipeline.config import REPO_ROOT
+    from pipeline.forecast import sa
+
+    areas, _ = sa.load_areas()
+    ids = set(areas.area_ids)
+    outlines = json.loads((REPO_ROOT / "web/data/sa_zones.geojson").read_text(encoding="utf-8"))
+    assert ids == {f["properties"]["area_id"] for f in outlines["features"]}
+    dep = score.Deployment.load(sa.MODEL_PATH)
+    assert ids == set(dep.baseline["area_id"]) == set(sa.thresholds()["area_id"])
+    assert (
+        all(i.startswith("sa:") for i in ids) and 0 < dep.cutoffs["moderate"] < dep.cutoffs["high"]
+    )

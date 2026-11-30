@@ -16,12 +16,14 @@ async function getJson(path) {
 // areas.geojson and layers.json may be missing (e.g. on the very first failed run), so those
 // two fall back to empty values instead of stopping the page.
 export async function loadAll() {
-  const [status, areas, layers] = await Promise.all([
+  const [status, areas, layers, outlines] = await Promise.all([
     getJson("status.json"),
     getJson("areas.geojson").catch(() => ({ type: "FeatureCollection", features: [] })),
     getJson("layers.json").catch(() => ({ chl: {}, sst_anomaly: {} })),
+    // South Australian zone shapes (openly licensed). Without them the zones show as points only.
+    getJson("data/sa_zones.geojson").catch(() => ({ type: "FeatureCollection", features: [] })),
   ]);
-  return { status, areas, layers };
+  return { status, areas, layers, outlines };
 }
 
 // Load one area's 90-day time series (path comes from the area's "timeseries" property).

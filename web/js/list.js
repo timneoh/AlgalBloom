@@ -8,7 +8,7 @@ const TIER_RANK = { High: 0, Moderate: 1, Low: 2 };
 
 // Build the list once, wire up the search box, and return a function that marks the
 // currently selected area.
-export function createList({ features, listEl, searchEl, countEl, onSelect }) {
+export function createList({ features, listEl, searchEl, countEl, regionEl, onSelect }) {
   // Sort by tier, then by probability (highest first), then by name.
   const sorted = [...features].sort((a, b) => {
     const pa = a.properties, pb = b.properties;
@@ -32,30 +32,29 @@ export function createList({ features, listEl, searchEl, countEl, onSelect }) {
     btn.addEventListener("click", () => onSelect(p.area_id, "list"));
     li.appendChild(btn);
     listEl.appendChild(li);
-    return { li, text: `${p.growing_area} ${p.harvest_area}`.toLowerCase() };
+    return { li, region: p.region, tier: p.tier, text: `${p.growing_area} ${p.harvest_area}`.toLowerCase() };
   });
 
-  // Show how many areas match the search, and how many are in each tier.
-  function updateCount(shown) {
+  // Show how many areas match, and how many areas of the chosen state are in each tier.
+  function updateCount(shown, inState) {
     const counts = { High: 0, Moderate: 0, Low: 0 };
-    features.forEach((f) => { counts[f.properties.tier] += 1; });
+    inState.forEach((item) => { counts[item.tier] += 1; });
     if (shown === 0) { countEl.textContent = "No area names match."; return; }
-    const head = shown === features.length ? `${features.length} areas` : `${shown} of ${features.length} areas`;
+    const head = shown === inState.length ? `${shown} areas` : `${shown} of ${inState.length} areas`;
     countEl.textContent = `${head} · High ${counts.High} · Moderate ${counts.Moderate} · Low ${counts.Low}`;
   }
 
-  // Filter the list as the user types (matches growing-area or harvest-area names).
-  searchEl.addEventListener("input", () => {
+  // Show the areas that match the typed text and the chosen state.
+  function applyFilter() {
     const q = searchEl.value.trim().toLowerCase();
-    let shown = 0;
-    items.forEach(({ li, text }) => {
-      const match = !q || text.includes(q);
-      li.hidden = !match;
-      if (match) shown += 1;
-    });
-    updateCount(shown);
-  });
-  updateCount(items.length);
+    const inState = items.filter((item) => regionEl.value === "all" || item.region === regionEl.value);
+    const matches = new Set(inState.filter((item) => !q || item.text.includes(q)));
+    items.forEach((item) => { item.li.hidden = !matches.has(item); });
+    updateCount(matches.size, inState);
+  }
+  searchEl.addEventListener("input", applyFilter);
+  regionEl.addEventListener("change", applyFilter);
+  applyFilter();
 
   // Mark the selected area in the list (for screen readers and the highlight colour).
   return function markSelected(areaId) {

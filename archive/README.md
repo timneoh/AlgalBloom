@@ -7,6 +7,7 @@ Only the `daily_forecast` GitHub workflow writes to it (`pipeline/forecast/daily
 | File | What |
 |---|---|
 | `chl_area_day.csv` | One row per Tasmanian harvest area per day, with the columns below. The NRT product revises recent days, so the **latest retrieved value wins** for each area and date. |
+| `sa_chl_area_day.csv`, `sa_forecasts.csv` | The same two files for the South Australian aquaculture zones. |
 | `forecasts.csv` | One row per issue date and area, as published, with the columns below. A same-day re-run replaces that day's rows; earlier days are never changed. |
 
 **`chl_area_day.csv` columns**
