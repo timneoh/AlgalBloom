@@ -25,6 +25,9 @@ const FALLBACK_STYLE = {
 // Start view: Tasmania and South Australia together.
 const START_BOUNDS = [[131.5, -44.0], [149.0, -31.8]];
 
+// What the State filter zooms to.
+const STATE_BOUNDS = { all: START_BOUNDS, tas: [[144.4, -43.8], [148.6, -40.3]], sa: [[133.4, -35.9], [138.6, -32.2]] };
+
 // Create the map and keep our data layers on it, even if the basemap has to be swapped for
 // the fallback. Returns a small object with functions the rest of the page uses.
 export function createMap({ container, areas, layers, outlines, onSelect }) {
@@ -188,10 +191,18 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
     if (areaId) map.setFeatureState({ source: "areas", id: areaId }, { selected: true });
   }
 
+  // Zoom to a state's areas ("tas" or "sa"), or back out to both ("all").
+  function showState(state) {
+    // Leave room for the Layer card: beside it on wide maps, below it on phones.
+    const wide = map.getContainer().clientWidth > 650;
+    const padding = state === "all" ? 20 : wide ? { top: 30, bottom: 30, right: 50, left: 280 } : { top: 130, bottom: 100, left: 20, right: 20 };
+    map.fitBounds(STATE_BOUNDS[state] || START_BOUNDS, { padding });
+  }
+
   // Move the map to an area (used when it's picked from the list).
   function flyTo(feature) {
     map.flyTo({ center: feature.geometry.coordinates, zoom: Math.max(map.getZoom(), 9), essential: true });
   }
 
-  return { map, showLayer, setTiers, highlight, flyTo };
+  return { map, showLayer, setTiers, showState, highlight, flyTo };
 }

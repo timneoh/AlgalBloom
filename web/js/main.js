@@ -112,6 +112,9 @@ async function start() {
     onSelect: select,
   });
 
+  // Choosing a state zooms the map to it (the list filters itself).
+  document.getElementById("area-region").addEventListener("change", (e) => mapApi.showState(e.target.value));
+
   // High / Moderate / Low buttons in the map key.
   const showTier = enableTierToggles(document.getElementById("tier-key"), (tiers) => {
     mapApi.setTiers(tiers);
