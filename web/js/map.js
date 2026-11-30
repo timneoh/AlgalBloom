@@ -121,10 +121,11 @@ export function createMap({ container, areas, layers, outlines, leases, onSelect
     const shapes = outlines.features
       .filter((f) => tierOf.has(f.properties.area_id))
       .map((f) => ({ ...f, properties: { ...f.properties, tier: tierOf.get(f.properties.area_id) } }));
-    map.addSource("outlines", { type: "geojson", data: { type: "FeatureCollection", features: shapes } });
+    map.addSource("outlines", { type: "geojson", data: { type: "FeatureCollection", features: shapes }, promoteId: "area_id" });
+    const selected = ["boolean", ["feature-state", "selected"], false];
     const colour = ["match", ["get", "tier"], "High", TIER_COLOURS.High, "Moderate", TIER_COLOURS.Moderate, TIER_COLOURS.Low];
-    map.addLayer({ id: "outlines-fill", type: "fill", source: "outlines", paint: { "fill-color": colour, "fill-opacity": 0.3 } });
-    map.addLayer({ id: "outlines-line", type: "line", source: "outlines", paint: { "line-color": "#1a1a19", "line-width": 1 } });
+    map.addLayer({ id: "outlines-fill", type: "fill", source: "outlines", paint: { "fill-color": colour, "fill-opacity": ["case", selected, 0.6, 0.3] } });
+    map.addLayer({ id: "outlines-line", type: "line", source: "outlines", paint: { "line-color": ["case", selected, "#0e6e8c", "#1a1a19"], "line-width": ["case", selected, 4, 1] } });
   }
 
   // Add the harvest-area markers: a coloured circle plus the tier letter, larger for higher
@@ -173,6 +174,14 @@ export function createMap({ container, areas, layers, outlines, leases, onSelect
   map.on("mouseenter", "areas-circle", () => { map.getCanvas().style.cursor = "pointer"; });
   map.on("mouseleave", "areas-circle", () => { map.getCanvas().style.cursor = ""; });
 
+  // Clicking a zone shape selects it too, unless the click is on a marker (handled above).
+  map.on("click", "outlines-fill", (e) => {
+    if (map.queryRenderedFeatures(e.point, { layers: ["areas-circle"] }).length) return;
+    onSelect(e.features[0].properties.area_id, "map");
+  });
+  map.on("mouseenter", "outlines-fill", () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", "outlines-fill", () => { map.getCanvas().style.cursor = ""; });
+
   // Show one background image layer ("chl", "sst_anomaly" or "none") for both regions.
   function showLayer(kind) {
     activeLayer = kind;
@@ -193,12 +202,16 @@ export function createMap({ container, areas, layers, outlines, leases, onSelect
     }
   }
 
-  // Draw a blue ring around the selected area (and remove it from the previous one).
+  // Highlight the selected area's marker and, where it has one, its zone shape (and clear the
+  // previous one).
   function highlight(areaId) {
-    if (!map.getSource("areas")) { selectedId = areaId; return; }
-    if (selectedId) map.setFeatureState({ source: "areas", id: selectedId }, { selected: false });
+    const previous = selectedId;
     selectedId = areaId;
-    if (areaId) map.setFeatureState({ source: "areas", id: areaId }, { selected: true });
+    for (const source of ["areas", "outlines"]) {
+      if (!map.getSource(source)) continue;
+      if (previous) map.setFeatureState({ source, id: previous }, { selected: false });
+      if (areaId) map.setFeatureState({ source, id: areaId }, { selected: true });
+    }
   }
 
   // Zoom to a state's areas ("tas" or "sa"), or back out to both ("all").
