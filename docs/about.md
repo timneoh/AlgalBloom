@@ -8,7 +8,7 @@ The outlook gives the probability that satellite chlorophyll-a in each Tasmanian
 
 | Tier | Definition |
 |---|---|
-| **H** High | Probability ≥ 36%. In 2023–2026, 63% of weeks rated High exceeded the threshold. |
+| **H** High | Probability ≥ 36%. 63% of weeks rated High exceeded the threshold in 2023–2026, the data used to set the tiers. |
 | **M** Moderate | Probability 19–36%. |
 | **L** Low | Probability < 19%. Does not indicate the absence of harmful species. |
 

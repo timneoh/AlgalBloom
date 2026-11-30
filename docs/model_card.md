@@ -93,12 +93,12 @@ IMOS NRS Maria Island (~monthly sampling) against the forecast for the 5 harvest
 
 We applied the Tasmanian-calibrated forecast, **without refitting anything**, to 5 km circles around the three SA NRS stations, using each circle's own 2016–2022 chlorophyll baseline (`models/sa_transfer.json`, `docs/img/phase3_karenia_sa.png`).
 
-- **Gulf St Vincent:** the forecast reached **High on 22 June 2025 and stayed High or near the top through to November**. It was High in the week before both samples above the lab-alert level: **113,000 cells/L on 3 July** (first High 11 days earlier) and 43,800 cells/L on 17 October. Earlier samples below the alert level (May 2025, 50 cells/L) were not flagged.
+- **Gulf St Vincent:** the forecast reached **High on 22 June 2025 and stayed High or near the top through to November**. It was High in the week before both samples above the lab-alert level: **113,000 cells/L on 3 July** and 43,800 cells/L on 17 October. At the previous sample (1 May 2025, 50 cells/L, below the alert level) it was Low. **No lead time can be claimed:** *Karenia* was already present on 1 May, and nothing was sampled between then and 3 July.
 - **Upper Spencer Gulf:** the one exceedance (650 cells/L, 2 December 2025) was preceded by a Moderate week, and the forecast peaked at High in late December.
 - **Kangaroo Island:** no *Karenia* exceedances, but High periods in early 2024 and January 2026, which were either non-*Karenia* blooms or false alarms.
 - Satellite-label skill transferred: PR-AUC 0.63–0.80 against bloom-week rates of 0.13–0.23.
 
-**Caveats:** 6–9 samples per station since 2024, and the circles are not harvest areas. The early-warning claim rests on one bloom at one station. The forecast followed the bloom's onset within weeks; it did not predict it before any chlorophyll rise.
+**Caveats:** 6–9 samples per station since 2024, and the circles are not harvest areas. This is one bloom at one station, and it does not show early warning. An earlier version of this card reported the first High as "11 days earlier" than the 3 July sample, which overstated what two widely spaced samples can show.
 
 ## 8. Known failure modes and limitations
 

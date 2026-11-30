@@ -37,13 +37,15 @@ The data was split by time, the way a fair exam is set:
 - **2023 (practice):** tuning the percentages and the cut-offs between High, Moderate and Low.
 - **2024–2026 (the exam):** marked once, after everything was locked, so the results could not be adjusted to look better.
 
-**What the exam showed:**
+The exam was sat by **version 1.0**. The website now runs **version 1.1**, which uses the same method but had its percentages and cut-offs re-tuned on 2023–2026, including the exam years. Version 1.1 has not sat an independent exam. The Verification page tracks how it does from now on.
+
+**What the exam showed (version 1.0):**
 
 - The simple "it tends to stay green" rule **beat every comparison**: guessing, the usual seasonal pattern, and a European ocean computer model. It did so in every test year.
 - Weeks rated **High** turned out unusually green about **7 times in 10**. Weeks rated **Low** did so about **1 time in 10**.
 - The advantage is **modest in ordinary years**. A long green spell in 2026 made the overall score look better than a typical year would.
 - A more complex model that also used **weather, sea temperature and currents did not do better**, so the simpler method was kept.
-- In **South Australia**, applied with no changes, it showed High **11 days before** a major toxic *Karenia* bloom sample in Gulf St Vincent in July 2025. That is one encouraging case, not proof.
+- In **South Australia**, applied with no changes, it showed **Low** in May 2025, when a few *Karenia* cells were already present in Gulf St Vincent, and **High** by late June. The next sample, on 3 July, found a dense bloom. Nothing was sampled in between, so this **does not show early warning**.
 
 ## What it cannot do
 

@@ -50,11 +50,13 @@ flowchart LR
 
 ## Results (honest version)
 
-The model was **trained on 2016–2022, tuned and calibrated on 2023, and scored once on 2024–2026**, after everything was frozen. PR-AUC is the score to compare, and random guessing scores the bloom-week rate.
+These scores are for **model version 1.0**: baselines from 2016–2022, calibration and tier cut-offs from 2023, scored once on 2024–2026 after everything was frozen. PR-AUC is the score to compare, and random guessing scores the bloom-week rate.
+
+**The live site runs version 1.1.** It uses the same score, but its calibration and tier cut-offs were refit on January 2023 to October 2026, which includes the test years. It therefore has no independent test score. Its live record is on the [Verification](https://timneoh.github.io/AlgalBloom/verification.html) page.
 
 | Method | PR-AUC | Brier |
 |---|---|---|
-| **Persistence of recent chlorophyll (shipped)** | **0.555** | **0.126** |
+| **Persistence of recent chlorophyll (chosen method, v1.0)** | **0.555** | **0.126** |
 | Seasonal climatology | 0.171 | 0.155 |
 | Copernicus BGC model (given perfect hindsight) | 0.152 | 0.150 |
 | Gradient boosting with weather, SST and currents | 0.370 | 0.136 |
@@ -63,7 +65,7 @@ The model was **trained on 2016–2022, tuned and calibrated on 2023, and scored
 - **Persistence beats every baseline in each test year**, but its skill is modest in ordinary years (2024: 0.17 vs a rate of 0.12; 2025: 0.16 vs 0.09). A long high-chlorophyll period in 2026 lifts the pooled score.
 - **Adding weather, SST and currents did not help.** In year-by-year tests, the boosted model was worse than persistence in 2 years, tied in 3 and better in 1, so the simpler method shipped.
 - **Harmful species, Maria Island:** Moderate or High was flagged before **64%** of visits with a harmful-species alert, **and before 64% of visits without one**. So there is no discrimination: chlorophyll is a biomass proxy.
-- **South Australia, out of region:** applied unchanged to Gulf St Vincent, the outlook went **High 11 days before the 113,000 cells/L *Karenia* sample** of 3 July 2025. That is one bloom at one station.
+- **South Australia, out of region:** applied unchanged to Gulf St Vincent, the outlook was **Low** at the 1 May 2025 sample (*Karenia* already present, 50 cells/L), reached High on 22 June, and was High at the 3 July sample (113,000 cells/L). Nothing was sampled between those dates, so **this does not show early warning**. It is one bloom at one station.
 
 Full detail: [model card](docs/model_card.md).
 

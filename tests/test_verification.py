@@ -121,3 +121,32 @@ def test_status_changes_and_prior_tier(tmp_path):
     ch = V.status_changes(meta, issued, path)
     assert len(ch) == 1 and ch.iloc[0]["change"] == "Open → Closed"
     assert ch.iloc[0]["tier_before"] == "High"
+
+
+def test_biotoxin_wrapped_rows_are_rejoined():
+    """Names wrapped before or after the date are rejoined (issue of 27 Nov 2026)."""
+    text = NEWS_TEXT.replace(
+        "Great Bay 20/10/2026 Dinophysis acuminata 800",
+        "Macquarie Heads\n(SMP) 22/11/2026 Pseudo-nitzschia delicatissima group 0\n"
+        "Great Bay 5/11/2026 Pseudo-nitzschia delicatissima\ngroup 400",
+    )
+    _, phyto = B.parse_text(text)
+    last = phyto.tail(2)
+    assert last["growing_area"].tolist() == ["Macquarie Heads (SMP)", "Great Bay"]
+    assert last["species"].tolist() == ["Pseudo-nitzschia delicatissima group"] * 2
+    assert last["cells_per_L"].tolist() == [0, 400]
+
+
+def test_biotoxin_unreadable_row_fails_loudly():
+    """A row without a count must raise, not disappear."""
+    with pytest.raises(ValueError, match="unreadable"):
+        B.parse_text(NEWS_TEXT.replace("Dinophysis acuminata 800", "Dinophysis acuminata"))
+
+
+def test_status_change_effective_date():
+    """The notice's start date is used, unless it is missing, future or before the last status."""
+    snap = pd.Timestamp("2026-11-23")
+    assert V.effective_date("2026-11-21T16:59:00+11:00", None, snap) == pd.Timestamp("2026-11-21")
+    assert V.effective_date(None, None, snap) == snap
+    assert V.effective_date("2026-12-01T00:00:00+11:00", None, snap) == snap
+    assert V.effective_date("2026-11-02T00:00:00+11:00", "2026-11-04T00:00:00+11:00", snap) == snap

@@ -59,7 +59,7 @@ LAB_ALERT_PATTERNS: list[tuple[str, float, str]] = [
     (r"^(karenia|karlodinium|gymnodinium)\b", 100_000, "NST"),
 ]
 
-DATE = r"(\d{2}/\d{2}/\d{4})"
+DATE = r"(\d{1,2}/\d{1,2}/\d{4})"
 ROW = re.compile(rf"^(?P<area>.+?) {DATE} (?P<rest>.+?)\s*$")
 TOXIN_VALUE = re.compile(r"^(<?\d+(\.\d+)?|NT|AC)$")
 SECTIONS = {
@@ -93,17 +93,50 @@ def issue_date(text: str) -> pd.Timestamp | None:
     )
 
 
-def parse_text(text: str) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(toxins, phyto) tables from the extracted text of one issue."""
-    section, toxins, phyto = None, [], []
+def table_lines(text: str) -> list[tuple[str, str]]:
+    """(section, line) for every table row, with rows that wrap over two lines rejoined.
+
+    A cell can wrap before the date ("Macquarie Heads" / "(SMP) 22/11/2026 ...") or after it
+    ("... Pseudo-nitzschia delicatissima" / "group 400").
+    """
+    out: list[tuple[str, str]] = []
+    section, before = None, ""  # `before`: an undated line that may start the next row
     for raw in text.splitlines():
         line = " ".join(raw.split())
-        for header, name in SECTIONS.items():
-            if line.startswith(header):
-                section = name
-        m = ROW.match(line)
-        if not m or section not in ("toxins", "phyto") or line.startswith("Growing Area"):
+        header = next((n for h, n in SECTIONS.items() if line.startswith(h)), None)
+        if header or not line or line.startswith("Growing Area"):
+            section, before = header or section, ""
+        elif section not in ("toxins", "phyto"):
             continue
+        elif re.search(DATE, line):
+            # A wrapped area name leaves the row starting with "(...)" or the date itself.
+            wrapped = before and (line.startswith("(") or re.match(DATE, line))
+            out.append((section, f"{before} {line}" if wrapped else line))
+            before = ""
+        elif (
+            section == "phyto" and out and out[-1][0] == "phyto" and not _ends_in_count(out[-1][1])
+        ):
+            out[-1] = ("phyto", f"{out[-1][1]} {line}")
+        else:
+            before = line
+    return out
+
+
+def _ends_in_count(line: str) -> bool:
+    """True if a phytoplankton row is complete, i.e. ends in a cell count."""
+    return bool(re.search(r" [\d,]+$", line)) and not re.search(rf"{DATE}$", line)
+
+
+def parse_text(text: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(toxins, phyto) tables from the extracted text of one issue.
+
+    Raises ValueError on a dated row it cannot read: a lost row could hide an exceedance.
+    """
+    toxins, phyto = [], []
+    for section, line in table_lines(text):
+        m = ROW.match(line)
+        if not m or m.group("area").startswith("("):
+            raise ValueError(f"unreadable Biotoxin News row: {line!r}")
         area = m.group("area")
         date = pd.to_datetime(m.group(2), format="%d/%m/%Y")
         words = m.group("rest").split(" ")
@@ -123,8 +156,8 @@ def parse_text(text: str) -> tuple[pd.DataFrame, pd.DataFrame]:
                 }
             )
         else:
-            if not re.fullmatch(r"[\d,]+", words[-1]):
-                continue
+            if not re.fullmatch(r"[\d,]+", words[-1]) or len(words) < 2:
+                raise ValueError(f"unreadable Biotoxin News row: {line!r}")
             cells = float(words[-1].replace(",", ""))
             species = " ".join(words[:-1])
             level, toxin = lab_alert(species)

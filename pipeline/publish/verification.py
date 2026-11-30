@@ -139,28 +139,47 @@ def prior_tier(issued: pd.DataFrame, area_ids: list[str], on: pd.Timestamp) -> s
     return max(w["tier"], key=lambda t: TIER_RANK.get(t, -1))
 
 
+def effective_date(since, prev_since, snapshot: pd.Timestamp) -> pd.Timestamp:
+    """Hobart date a status took effect, or the snapshot date if the notice's date is missing,
+    in the future, or no later than the previous status's own start."""
+    if pd.isna(since):
+        return snapshot
+    d = pd.Timestamp(str(since)[:10])
+    if d > snapshot or (not pd.isna(prev_since) and str(since) <= str(prev_since)):
+        return snapshot
+    return d
+
+
 def status_changes(
     meta: pd.DataFrame, issued: pd.DataFrame, path: Path = sitemod.SNAPSHOTS
 ) -> pd.DataFrame:
-    """ShellMAP status changes between consecutive archived snapshots, with the prior tier."""
+    """ShellMAP status changes between consecutive archived snapshots, with the prior tier.
+
+    Dated by when the notice says the status took effect (`status_since`), because notices can
+    reach the website days later. The snapshot date is used when that is missing or implausible.
+    """
     cols = ["date", "area", "change", "reason", "tier_before"]
     if not path.exists():
         return pd.DataFrame(columns=cols)
     s = pd.read_csv(path, parse_dates=["date"])
     s = s[s["region"] == "tas"].sort_values(["area_id", "date"])
     s["prev"] = s.groupby("area_id")["status"].shift()
+    if "status_since" not in s:
+        s["status_since"] = None
+    s["prev_since"] = s.groupby("area_id")["status_since"].shift()
     ch = s[s["prev"].notna() & (s["status"] != s["prev"])]
     by_key = meta.set_index("match_key")["area_id"].to_dict()
     rows = []
     for r in ch.itertuples():
         ours = by_key.get(match_key(r.area_id))
+        when = effective_date(r.status_since, r.prev_since, r.date)
         rows.append(
             {
-                "date": r.date,
+                "date": when,
                 "area": f"{r.growing_area}, {r.harvest_area}",
                 "change": f"{r.prev.title()} → {r.status.title()}",
                 "reason": r.reason,
-                "tier_before": prior_tier(issued, [ours] if ours else [], r.date),
+                "tier_before": prior_tier(issued, [ours] if ours else [], when),
             }
         )
     return pd.DataFrame(rows, columns=cols)
@@ -244,7 +263,9 @@ def markdown_page(
         lines += [
             "",
             f"Not verifiable (fewer than 2 cloud-free days): {summary['unverifiable_cloud']:,}. "
-            f"Pending: {summary['pending']:,}. Small samples; interpret with caution.",
+            f"Pending: {summary['pending']:,}."
+            "Neighbouring areas and consecutive issue days overlap, so the effective "
+            "sample is much smaller than the count.",
             "",
         ]
     lines += [
@@ -312,7 +333,7 @@ def reference_section(path: Path = EVALUATION_PATH) -> list[str]:
     lines = [
         "## Reference: independent test, 2024–2026",
         "",
-        "Scored once before release (model version 1.0). "
+        "Scored once before release (model version 1.0; the live version is 1.1). "
         f"Outcome rate {_pct(ev['positive_rate'])}.",
         "",
         "| Method | PR-AUC | Brier score |",
