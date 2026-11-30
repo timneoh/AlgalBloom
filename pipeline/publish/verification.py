@@ -263,7 +263,7 @@ def markdown_page(
         lines += [
             "",
             f"Not verifiable (fewer than 2 cloud-free days): {summary['unverifiable_cloud']:,}. "
-            f"Pending: {summary['pending']:,}."
+            f"Pending: {summary['pending']:,}. "
             "Neighbouring areas and consecutive issue days overlap, so the effective "
             "sample is much smaller than the count.",
             "",
