@@ -33,16 +33,6 @@ function renderBanner(el, status) {
     Updated ${formatHobartTime(status.run_utc)}`;
 }
 
-// Write the data-source credits in the footer, from status.json's attribution list.
-function renderAttribution(el, status) {
-  const parts = (status.attribution || []).map((a) => {
-    const link = a.url || (a.dois && a.dois[0]);
-    return link ? `<a href="${escapeHtml(link)}" rel="noopener">${escapeHtml(a.text)}</a>` : escapeHtml(a.text);
-  });
-  parts.push('Basemap © <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a>; basemap and place names © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a> contributors');
-  el.innerHTML = parts.join(" · ");
-}
-
 // Draw the legend for the chosen background layer (colour bar, range, date, caveat).
 function renderLegend(el, layers, kind) {
   if (kind === "none") { el.innerHTML = ""; return; }
@@ -72,9 +62,8 @@ async function start() {
     console.error(err);
     return;
   }
-  const { status, areas, layers, outlines } = data;
+  const { status, areas, layers, outlines, leases } = data;
   renderBanner(banner, status);
-  renderAttribution(document.getElementById("attribution"), status);
 
   const byId = new Map(areas.features.map((f) => [f.properties.area_id, f]));
   const panelEl = document.getElementById("panel");
@@ -102,7 +91,7 @@ async function start() {
     document.getElementById("area-list-heading").focus();
   }
 
-  const mapApi = createMap({ container: "map", areas, layers, outlines, onSelect: select });
+  const mapApi = createMap({ container: "map", areas, layers, outlines, leases, onSelect: select });
   const { markSelected, setTiers } = createList({
     features: areas.features,
     listEl: document.getElementById("area-items"),

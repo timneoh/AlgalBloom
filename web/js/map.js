@@ -30,7 +30,7 @@ const STATE_BOUNDS = { all: START_BOUNDS, tas: [[144.4, -43.8], [148.6, -40.3]],
 
 // Create the map and keep our data layers on it, even if the basemap has to be swapped for
 // the fallback. Returns a small object with functions the rest of the page uses.
-export function createMap({ container, areas, layers, outlines, onSelect }) {
+export function createMap({ container, areas, layers, outlines, leases, onSelect }) {
   const map = new maplibregl.Map({
     container,
     style: BASEMAP_URL,
@@ -71,6 +71,7 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
     clearTimeout(timer);
     if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", SEA_COLOUR);
     addRasterLayers();
+    addLeases();
     addOutlines();
     addAreaLayers();
     showLayer(activeLayer);
@@ -101,6 +102,15 @@ export function createMap({ container, areas, layers, outlines, onSelect }) {
         );
       }
     }
+  }
+
+  // Draw Tasmanian marine farm leases in one neutral colour, once zoomed in. They are not
+  // harvest areas, so they never take a tier colour and the tier buttons don't affect them.
+  function addLeases() {
+    if (map.getSource("leases")) return;
+    map.addSource("leases", { type: "geojson", data: leases });
+    map.addLayer({ id: "leases-fill", type: "fill", source: "leases", minzoom: 7, paint: { "fill-color": "#0f2a44", "fill-opacity": 0.1 } });
+    map.addLayer({ id: "leases-line", type: "line", source: "leases", minzoom: 7, paint: { "line-color": "#0f2a44", "line-width": 1 } });
   }
 
   // Draw the South Australian zone shapes, tinted by today's tier, under the markers. Zones

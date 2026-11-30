@@ -282,3 +282,9 @@ Subset box 129–150°E, 31–44.5°S, full time range, CSV. Files are in git-ig
 - **Not SASQAP harvest areas.** 49 of the 57 active zones lie inside the OLCI history boxes.
 - **NRT check:** OLCI NRT 202207 against MY 202211 over 1–7 Nov 2026: 226 zone-days, 49 zones, median ratio 1.000.
 - **BGC baseline:** `cmems_mod_glo_bgc_my_0.25deg_P1D-m` version 202406 for SA_BBOX padded by 0.5° (`history_bgc.py`, `sa_zones`).
+
+## theLIST marine farm leases, Tasmania (verified 2026-11-30)
+
+- **Layer:** https://services.thelist.tas.gov.au/arcgis/rest/services/Public/OpenDataWFS/MapServer/31, "LIST Marine Leases", 212 polygons. robots.txt on that host returned 404 (none).
+- **Licence:** the layer's `copyrightText` links **CC BY 3.0 AU** and credits "the LIST © State of Tasmania". Shapes simplified to 5 m and coordinates rounded.
+- **Use:** neutral outlines for orientation (`pipeline/fetch/tas_leases.py`). Leases are not ShellMAP harvest areas and include finfish; 135 of 212 touch a harvest area, and 51 of the 57 harvest areas have at least one. The harvest-area layer (92) stays unpublished.

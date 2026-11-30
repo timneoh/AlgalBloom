@@ -293,3 +293,8 @@ body.resizing .map { pointer-events: none; }
 .tier-toggle[aria-pressed="false"] .tier-dot { opacity: 0.3; }
 .tier-key { max-width: 350px; }
 @media (max-width: 800px) { .tier-key { max-width: calc(100% - 16px); bottom: 44px; } .tier-toggle { padding: 4px 6px; } }
+
+/* Lease entry in the map key */
+.lease-note { flex-basis: 100%; display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: var(--ink-2); }
+.lease-swatch { width: 16px; height: 10px; border: 1px solid #0f2a44; background: rgba(15, 42, 68, 0.1); }
+@media (max-width: 800px) { .tier-key { flex-wrap: wrap; white-space: normal; max-width: 285px; } .lease-note { font-size: 0.75rem; } }

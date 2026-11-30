@@ -145,6 +145,7 @@ uv run python -m http.server -d _site 8000
 - **Copernicus Marine Service:** "Generated using E.U. Copernicus Marine Service Information". OLCI chlorophyll ([10.48670/moi-00278](https://doi.org/10.48670/moi-00278), [moi-00280](https://doi.org/10.48670/moi-00280)) and OSTIA SST ([moi-00165](https://doi.org/10.48670/moi-00165), [moi-00168](https://doi.org/10.48670/moi-00168)).
 - **NRE Tasmania (ShellMAP):** harvest status, Biotoxin News and management plans, © State of Tasmania, non-commercial use.
 - **theLIST:** harvest-area locations derived from it, © State of Tasmania.
+- **theLIST:** Tasmanian marine farm leases, © State of Tasmania, CC BY 3.0 AU (shapes simplified; not harvest areas).
 - **PIRSA:** South Australian [aquaculture zones](https://data.sa.gov.au/data/dataset/aquaculture-zones), CC BY 3.0 AU (shapes repaired and simplified).
 - **IMOS:** phytoplankton counts (evaluation), CC BY 4.0.
 - **Open-Meteo:** ERA5 weather (model testing only), CC BY 4.0.

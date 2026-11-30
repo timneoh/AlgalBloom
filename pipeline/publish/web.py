@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (the HTML template below has long link lines)
 """Copy the web app into the site folder and render the text pages (Phase 5).
 
   web/**                 -> site/  (index.html, css, js, vendored libraries)
@@ -51,11 +52,10 @@ TEMPLATE = """<!DOCTYPE html>
 {body}
   </main>
   <footer class="site-footer">
-    <p class="disclaimer"><strong>Experimental research tool.</strong> Indicates chlorophyll-a
-    (algal biomass), not toxins or harmful species. Not a substitute for official harvest
-    decisions by ShellMAP (Tasmania) or SASQAP (South Australia).</p>
-    <p>Generated using E.U. Copernicus Marine Service Information. Sources and licences:
-    <a href="about.html">About</a>.</p>
+    <p class="disclaimer"><strong>Experimental.</strong> Shows algal biomass, not toxins. Not a substitute for official
+      <a href="https://nre.tas.gov.au/aquaculture/shellmap/growing-and-harvest-areas" rel="noopener">ShellMAP</a> or <a href="https://pir.sa.gov.au/fishing-and-aquaculture/seafood-quality-and-safety/shellfish-sasqap/harvesting-statuses" rel="noopener">SASQAP</a> harvest decisions.</p>
+    <p>Generated using E.U. Copernicus Marine Service Information (DOI <a href="https://doi.org/10.48670/moi-00278" rel="noopener" aria-label="DOI 1">1</a>, <a href="https://doi.org/10.48670/moi-00280" rel="noopener" aria-label="DOI 2">2</a>, <a href="https://doi.org/10.48670/moi-00165" rel="noopener" aria-label="DOI 3">3</a>, <a href="https://doi.org/10.48670/moi-00168" rel="noopener" aria-label="DOI 4">4</a>) · © State of Tasmania · PIRSA · OpenFreeMap ·
+      <a href="https://www.openstreetmap.org/copyright" rel="noopener">© OpenStreetMap</a> · <a href="about.html">All sources and licences</a></p>
   </footer>
 </body>
 </html>

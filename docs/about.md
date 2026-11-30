@@ -33,7 +33,7 @@ A gradient-boosted model using weather, SST, currents and seasonality did not ou
 - **Persistence.** The forecast responds to observed conditions; it does not predict bloom onset.
 - **Optical contamination.** Inshore values may be inflated by sediment and dissolved organic matter, particularly after rainfall.
 - **Cloud.** About one-third of area-days have usable imagery. After 14 days without imagery, the seasonal baseline probability is shown.
-- **Locations.** Tasmanian areas are shown as points pending boundary licensing.
+- **Locations.** Tasmanian harvest areas are shown as points pending boundary licensing. The outlines shown in Tasmania are marine farm leases, not harvest areas.
 - **South Australian zones.** Some are for tuna, finfish or algae rather than shellfish, and no official status is recorded for them. In 2024–2026, 9.4% of normal weeks were rated High, against the 5% intended.
 - **Regional skill.** Lowest in northern and north-western Tasmania.
 
@@ -45,6 +45,7 @@ A gradient-boosted model using weather, SST, currents and seasonality did not ou
   - Evaluation only: [10.48670/moi-00019](https://doi.org/10.48670/moi-00019), [10.48670/moi-00021](https://doi.org/10.48670/moi-00021)
 - **Harvest-area status.** © State of Tasmania (NRE Tas, ShellMAP), non-commercial use. [ShellMAP](https://nre.tas.gov.au/aquaculture/shellmap/growing-and-harvest-areas).
 - **Harvest-area locations.** Derived from theLIST, © State of Tasmania.
+- **Tasmanian marine farm leases.** the LIST © State of Tasmania, [CC BY 3.0 AU](https://creativecommons.org/licenses/by/3.0/au/). Shapes simplified. Leases show where farming is permitted, including finfish; they are not harvest areas.
 - **South Australian aquaculture zones.** Department of Primary Industries and Regions, [CC BY 3.0 AU](http://creativecommons.org/licenses/by/3.0/au/), via [Data SA](https://data.sa.gov.au/data/dataset/aquaculture-zones). Shapes repaired and simplified.
 - **Phytoplankton counts (evaluation).** Data was sourced from Australia's Integrated Marine Observing System (IMOS). IMOS is enabled by the National Collaborative Research Infrastructure Strategy (NCRIS). CC BY 4.0.
 - **Weather (model testing only).** [Weather data by Open-Meteo.com](https://open-meteo.com/) (ERA5), CC BY 4.0.
