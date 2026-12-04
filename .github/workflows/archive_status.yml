@@ -10,8 +10,14 @@ name: archive_status
 on:
   schedule:
     # 21:00 UTC = 08:00 Hobart in summer (AEDT) / 07:00 in winter (AEST).
-    # Captures the previous day's notices. GitHub may start scheduled jobs a little late.
+    # Captures the previous day's notices. GitHub may start scheduled jobs late (up to 23 h in
+    # Dec 2026) or drop them, so 2 Dec got no snapshot: three backup times, at odd minutes.
+    # A backup run makes no request if that source was already fetched on this Hobart date
+    # (labels/raw/last_fetch.csv), so it is still at most one request per page per day.
     - cron: "0 21 * * *"
+    - cron: "7 3 * * *"
+    - cron: "7 9 * * *"
+    - cron: "7 15 * * *"
   workflow_dispatch: # allows a manual "Run workflow" button in the Actions tab
 
 permissions:

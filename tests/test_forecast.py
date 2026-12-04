@@ -152,3 +152,26 @@ def test_sst_climatology_pooling_and_interpolation():
     c = {"doy": np.array([1, 361]), "clim": np.array([[[0.0]], [[10.0]]])}
     assert for_day(c, 361)[0, 0] == pytest.approx(10.0)
     assert for_day(c, 364)[0, 0] == pytest.approx(10.0 * (1 - 3 / 6))  # 3 of 6 days to day 1
+
+
+def test_done_today_needs_fresh_outlooks_for_both_states(tmp_path, monkeypatch):
+    from pipeline.forecast import daily
+
+    monkeypatch.setattr(archive, "ARCHIVE_DIR", tmp_path)
+    monkeypatch.setattr(archive, "FORECAST_PATH", tmp_path / "forecasts.csv")
+    issue = pd.Timestamp("2026-12-04")
+
+    def write(prefix: str, issue_date: str, latest: str) -> None:
+        pd.DataFrame(
+            [{"issue_date": issue_date, "area_id": "a", "data_latest_date": latest}]
+        ).to_csv(archive.forecast_path(prefix), index=False)
+
+    assert not daily.done_today(issue)  # no archive yet
+    write("", "2026-12-04", "2026-12-02")
+    assert not daily.done_today(issue)  # South Australia missing
+    write("sa_", "2026-12-04", "2026-12-02")
+    assert daily.done_today(issue)
+    write("sa_", "2026-12-04", "2026-12-01")
+    assert not daily.done_today(issue)  # built on older data than usual: try again
+    write("sa_", "2026-12-03", "2026-12-02")
+    assert not daily.done_today(issue)  # only yesterday's outlook

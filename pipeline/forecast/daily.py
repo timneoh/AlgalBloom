@@ -17,7 +17,12 @@ Failure policy ("fail loudly", brief Phase 4):
 GitHub emails the repo owner on any non-zero exit.
 
 Run locally:  uv run python -m pipeline.forecast.daily --site _site [--previous prev_site]
-(the scheduled job adds --archive)
+(the scheduled job adds --archive and --skip-if-done)
+
+Late starts: GitHub can start a scheduled run many hours late, or drop it, so the workflow is
+scheduled several times a day. With --skip-if-done a run stops at once if both states already
+have today's outlook built on fresh data; otherwise it runs (and a same-day re-run replaces that
+day's rows). So one late run can't leave a day without an outlook (2 Dec 2026 had none).
 """
 
 import argparse
@@ -33,6 +38,7 @@ import pandas as pd
 import xarray as xr
 
 from pipeline.config import SA_BBOX, TAS_BBOX
+from pipeline.features.availability import CHL_LAG_DAYS
 from pipeline.forecast import archive, area_pixels, inputs, sa, score
 from pipeline.forecast import sst as sstmod
 from pipeline.model import deploy, sst_climatology
@@ -61,6 +67,19 @@ class Run:
 def hobart_today() -> pd.Timestamp:
     """Today's date in Tasmania (the issue date)."""
     return pd.Timestamp(datetime.now(ZoneInfo("Australia/Hobart")).date())
+
+
+def done_today(issue: pd.Timestamp) -> bool:
+    """True if the archive already holds today's outlook for both states, built on data no
+    older than the normal latency (CHL_LAG_DAYS). A stale or partial run returns False, so a
+    later scheduled run tries again."""
+    fresh = (issue - pd.Timedelta(days=CHL_LAG_DAYS)).strftime("%Y-%m-%d")
+    for prefix in ("", sa.ARCHIVE_PREFIX):
+        fc = archive.load_forecasts(prefix)
+        today = fc[fc["issue_date"] == issue.strftime("%Y-%m-%d")]
+        if today.empty or (today["data_latest_date"].astype(str) < fresh).any():
+            return False
+    return True
 
 
 def chl_stats(
@@ -200,8 +219,13 @@ def main() -> int:
     parser.add_argument("--previous", type=Path, default=None, help="yesterday's site, if any")
     parser.add_argument("--work", type=Path, default=inputs.DOWNLOAD_DIR)
     parser.add_argument("--archive", action="store_true", help="update archive/ (CI only)")
+    parser.add_argument("--skip-if-done", action="store_true",
+                        help="stop if today is already archived (scheduled runs)")  # fmt: skip
     args = parser.parse_args()
     now, issue, run = datetime.now(UTC), hobart_today(), Run()
+    if args.skip_if_done and done_today(issue):
+        print(f"issue {issue.date()}: already published with fresh data; nothing to do")
+        return 0
     prev = args.previous if args.previous and args.previous.exists() else None
     if args.site.exists():
         shutil.rmtree(args.site)

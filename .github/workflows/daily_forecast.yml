@@ -9,10 +9,16 @@ name: daily_forecast
 
 on:
   schedule:
-    # ~22:17 UTC = about 09:17 Hobart in summer (AEDT) / 08:17 in winter (AEST): the issue
+    # 22:17 UTC = about 09:17 Hobart in summer (AEDT) / 08:17 in winter (AEST): the issue
     # date is "today in Hobart". An odd minute, because GitHub delays jobs scheduled on the
     # hour the most (the first run, due 22:00, started at 02:57 UTC). After archive_status.
+    # Three backup times: GitHub started runs up to 23 h late in Dec 2026, and may drop them
+    # when busy, so 2 Dec got no outlook. A backup run stops within seconds if today's outlook
+    # already exists (--skip-if-done), so it downloads nothing and commits nothing.
     - cron: "17 22 * * *"
+    - cron: "17 4 * * *"
+    - cron: "17 10 * * *"
+    - cron: "17 16 * * *"
   workflow_dispatch: # manual "Run workflow" button in the Actions tab
 
 permissions:
@@ -58,7 +64,10 @@ jobs:
         # Don't stop on a non-zero exit yet: publish (or republish as stale) first.
         run: |
           set +e
-          uv run python -m pipeline.forecast.daily --site _site --previous prev_site --archive
+          # Scheduled runs skip if today is already done; a manual run always runs.
+          SKIP=""
+          if [ "${{ github.event_name }}" = "schedule" ]; then SKIP="--skip-if-done"; fi
+          uv run python -m pipeline.forecast.daily --site _site --previous prev_site --archive $SKIP
           echo "code=$?" >> "$GITHUB_OUTPUT"
 
       - name: Publish to gh-pages (single commit, force-pushed; only a rolling window of files)
