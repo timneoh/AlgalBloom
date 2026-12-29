@@ -14,7 +14,7 @@ Only the `daily_forecast` GitHub workflow writes to it (`pipeline/forecast/daily
 - `chl`: median OLCI chlorophyll (mg m⁻³)
 - `n_valid`, `n_pixels`: valid and total pixels in the area plus its 2 km buffer
 - `chl_core`, `n_core`: the median and pixel count without cloud-edge pixels
-- `source`: `my_202211` (seeded from the multi-year history) or `nrt_202207` (near-real-time)
+- `source`: `my_202211` (seeded from the multi-year history) or `nrt_202207` / `nrt_202611` (near-real-time; 202611 from 29 Dec 2026, values identical in the overlap checks)
 - `retrieved_utc`: when the value was downloaded
 
 **`forecasts.csv` columns**

@@ -3,9 +3,11 @@ can fall back to yesterday's output and mark it stale, instead of publishing a p
 
 Datasets (IDs and versions verified 2026-11-18, docs/data_sources.md):
   - OLCI 300 m near-real-time chl, cmems_obs-oc_glo_bgc-plankton_nrt_l3-olci-300m_P1D, version
-    202207 (retires 2027-01-12: pinned so the switch is a deliberate, checked change; D014).
-    Rolling ~18-day archive, newest day ~2 days old. Matches our training history over
-    1-7 Nov 2026 (median area ratio 1.000; D014).
+    202611 since 2026-12-29 (pinned, so any future change is deliberate and checked; D014).
+    It replaced 202207 (retires 2027-01-12), which matched our training history over 1-7 Nov
+    2026 (median area ratio 1.000). 202611 gave values identical to 202207 in both states on
+    15-28 Nov and 11-27 Dec 2026 (pipeline/fetch/recon_nrt_version.py; design note D022).
+    Rolling ~18-day archive, newest day ~2 days old.
   - OSTIA near-real-time SST, METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2 (default version), newest day
     ~1 day old.
 """
@@ -18,7 +20,7 @@ from dotenv import load_dotenv
 
 from pipeline.config import RAW_DIR, REPO_ROOT, BBox
 
-CHL_DATASET, CHL_VERSION = "cmems_obs-oc_glo_bgc-plankton_nrt_l3-olci-300m_P1D", "202207"
+CHL_DATASET, CHL_VERSION = "cmems_obs-oc_glo_bgc-plankton_nrt_l3-olci-300m_P1D", "202611"
 SST_DATASET = "METOFFICE-GLO-SST-L4-NRT-OBS-SST-V2"
 
 
