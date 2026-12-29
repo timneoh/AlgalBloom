@@ -140,6 +140,16 @@ def prior_tier(issued: pd.DataFrame, area_ids: list[str], on: pd.Timestamp) -> s
     return max(w["tier"], key=lambda t: TIER_RANK.get(t, -1))
 
 
+def tier_label(tier, on: pd.Timestamp, first_issue: pd.Timestamp | None) -> str:
+    """Text for the "Outlook tier, prior 7 days" column. Missing values arrive as None or NaN
+    (pandas turns None into NaN in a column), and NaN must never reach the page as "nan"."""
+    if isinstance(tier, str) and tier:
+        return tier
+    if first_issue is None or pd.Timestamp(on) <= first_issue:
+        return "before outlooks began"
+    return "no outlook issued"
+
+
 def effective_date(since, prev_since, snapshot: pd.Timestamp) -> pd.Timestamp:
     """Hobart date a status took effect, or the snapshot date if the notice's date is missing,
     in the future, or no later than the previous status's own start."""
@@ -180,7 +190,11 @@ def status_changes(
                 "area": f"{r.growing_area}, {r.harvest_area}",
                 "change": f"{r.prev.title()} → {r.status.title()}",
                 "reason": r.reason,
-                "tier_before": prior_tier(issued, [ours] if ours else [], when),
+                "tier_before": tier_label(
+                    prior_tier(issued, [ours] if ours else [], when),
+                    when,
+                    pd.to_datetime(issued["issue_date"]).min() if len(issued) else None,
+                ),
             }
         )
     return pd.DataFrame(rows, columns=cols)
@@ -191,8 +205,13 @@ def biotoxin_findings(meta: pd.DataFrame, issued: pd.DataFrame) -> tuple[pd.Data
     toxins, phyto = biotoxin_news.load_all()
     found = biotoxin_news.notable(toxins, phyto)
     areas_by_ga = meta.groupby(meta["growing_area"].map(_norm))["area_id"].apply(list).to_dict()
+    first = pd.to_datetime(issued["issue_date"]).min() if len(issued) else None
     found["tier_before"] = [
-        prior_tier(issued, areas_by_ga.get(_norm(r.growing_area), []), r.sample_date)
+        tier_label(
+            prior_tier(issued, areas_by_ga.get(_norm(r.growing_area), []), r.sample_date),
+            r.sample_date,
+            first,
+        )
         for r in found.itertuples()
     ]
     info = {
@@ -296,8 +315,7 @@ def markdown_page(
         ]
         for r in changes.itertuples():
             lines.append(
-                f"| {_fmt_date(r.date)} | {r.area} | {r.change} | {r.reason} | "
-                f"{r.tier_before or '–'} |"
+                f"| {_fmt_date(r.date)} | {r.area} | {r.change} | {r.reason} | {r.tier_before} |"
             )
         lines.append("")
     lines += [
@@ -318,8 +336,7 @@ def markdown_page(
         ]
         for r in findings.itertuples():
             lines.append(
-                f"| {_fmt_date(r.sample_date)} | {r.growing_area} | {r.finding} | "
-                f"{r.tier_before or 'no outlook issued'} |"
+                f"| {_fmt_date(r.sample_date)} | {r.growing_area} | {r.finding} | {r.tier_before} |"
             )
         lines.append("")
     lines += reference_section()

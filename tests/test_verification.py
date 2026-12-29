@@ -168,3 +168,11 @@ def test_sa_zone_files_agree():
     assert (
         all(i.startswith("sa:") for i in ids) and 0 < dep.cutoffs["moderate"] < dep.cutoffs["high"]
     )
+
+
+def test_tier_label_never_shows_nan():
+    first = pd.Timestamp("2026-11-19")
+    assert V.tier_label("High", pd.Timestamp("2026-12-01"), first) == "High"
+    assert V.tier_label(np.nan, pd.Timestamp("2026-10-20"), first) == "before outlooks began"
+    assert V.tier_label(None, pd.Timestamp("2026-12-01"), first) == "no outlook issued"
+    assert V.tier_label(None, pd.Timestamp("2026-12-01"), None) == "before outlooks began"
